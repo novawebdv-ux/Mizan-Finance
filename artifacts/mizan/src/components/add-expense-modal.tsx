@@ -5,17 +5,19 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { saveExpense, Category } from "@/lib/storage";
+import { useI18n } from "@/lib/i18n";
 import { useToast } from "@/hooks/use-toast";
 import { Checkbox } from "@/components/ui/checkbox";
 
-export function AddExpenseModal({ open, onOpenChange }: { open: boolean, onOpenChange: (open: boolean) => void }) {
+const CATEGORIES: Category[] = ["Food", "Coffee", "Transport", "Study", "Subscriptions", "Shopping", "Entertainment", "Other"];
+
+export function AddExpenseModal({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
   const [amount, setAmount] = useState("");
   const [description, setDescription] = useState("");
   const [category, setCategory] = useState<Category>("Food");
   const [isRecurring, setIsRecurring] = useState(false);
+  const { t } = useI18n();
   const { toast } = useToast();
-
-  const categories: Category[] = ["Food", "Coffee", "Transport", "Study", "Subscriptions", "Shopping", "Entertainment", "Other"];
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -24,15 +26,15 @@ export function AddExpenseModal({ open, onOpenChange }: { open: boolean, onOpenC
     saveExpense({
       id: Math.random().toString(36).substring(7),
       amount: Number(amount),
-      description: description || category,
+      description: description || t(`category.${category}`),
       category,
       date: new Date().toISOString(),
-      isRecurring
+      isRecurring,
     });
 
     toast({
-      title: "Expense added",
-      description: `${amount} DZD for ${description || category}`,
+      title: t("modal.saved_title"),
+      description: `${amount} د.ج — ${description || t(`category.${category}`)}`,
     });
 
     setAmount("");
@@ -45,54 +47,63 @@ export function AddExpenseModal({ open, onOpenChange }: { open: boolean, onOpenC
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-[425px]">
         <DialogHeader>
-          <DialogTitle>Add Expense</DialogTitle>
+          <DialogTitle>{t("modal.title")}</DialogTitle>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-4 pt-4">
           <div className="space-y-2">
-            <Label htmlFor="amount">Amount (DZD)</Label>
-            <Input 
-              id="amount" 
-              type="number" 
-              placeholder="e.g. 1500" 
-              value={amount} 
+            <Label htmlFor="exp-amount">{t("modal.amount")}</Label>
+            <Input
+              id="exp-amount"
+              data-testid="input-expense-amount"
+              type="number"
+              placeholder={t("modal.amount_placeholder")}
+              value={amount}
               onChange={(e) => setAmount(e.target.value)}
               autoFocus
               required
             />
           </div>
-          
+
           <div className="space-y-2">
-            <Label htmlFor="category">Category</Label>
+            <Label htmlFor="exp-category">{t("modal.category")}</Label>
             <Select value={category} onValueChange={(v) => setCategory(v as Category)}>
-              <SelectTrigger>
-                <SelectValue placeholder="Select category" />
+              <SelectTrigger data-testid="select-expense-category">
+                <SelectValue placeholder={t("modal.category_placeholder")} />
               </SelectTrigger>
               <SelectContent>
-                {categories.map((c) => (
-                  <SelectItem key={c} value={c}>{c}</SelectItem>
+                {CATEGORIES.map((c) => (
+                  <SelectItem key={c} value={c}>{t(`category.${c}`)}</SelectItem>
                 ))}
               </SelectContent>
             </Select>
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="description">Description (Optional)</Label>
-            <Input 
-              id="description" 
-              placeholder="e.g. Lunch at Campus" 
-              value={description} 
+            <Label htmlFor="exp-description">{t("modal.description")}</Label>
+            <Input
+              id="exp-description"
+              data-testid="input-expense-description"
+              placeholder={t("modal.description_placeholder")}
+              value={description}
               onChange={(e) => setDescription(e.target.value)}
             />
           </div>
 
-          <div className="flex items-center space-x-2">
-            <Checkbox id="recurring" checked={isRecurring} onCheckedChange={(c) => setIsRecurring(c as boolean)} />
-            <Label htmlFor="recurring" className="font-normal cursor-pointer">
-              Mark as recurring expense
+          <div className="flex items-center gap-2">
+            <Checkbox
+              id="exp-recurring"
+              data-testid="checkbox-expense-recurring"
+              checked={isRecurring}
+              onCheckedChange={(c) => setIsRecurring(c as boolean)}
+            />
+            <Label htmlFor="exp-recurring" className="font-normal cursor-pointer">
+              {t("modal.recurring")}
             </Label>
           </div>
 
-          <Button type="submit" className="w-full mt-4">Save Expense</Button>
+          <Button type="submit" className="w-full mt-4" data-testid="button-save-expense">
+            {t("modal.save")}
+          </Button>
         </form>
       </DialogContent>
     </Dialog>

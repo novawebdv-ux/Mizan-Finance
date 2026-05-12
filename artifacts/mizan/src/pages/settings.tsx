@@ -11,6 +11,8 @@ import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/hooks/use-toast";
 import { Trash2 } from "lucide-react";
 
+const CATEGORIES: Category[] = ["Food", "Coffee", "Transport", "Study", "Subscriptions", "Shopping", "Entertainment", "Other"];
+
 export default function Settings() {
   const { income, recurring } = useMizanData();
   const { t, language, setLanguage } = useI18n();
@@ -30,7 +32,7 @@ export default function Settings() {
 
   const handleSaveIncome = () => {
     saveIncome({ month: currentMonthStr, monthlyIncome: Number(incomeVal) });
-    toast({ title: "Income updated" });
+    toast({ title: t("settings.income_saved") });
   };
 
   const handleAddRecurring = () => {
@@ -43,7 +45,7 @@ export default function Settings() {
       category: newRec.category,
     });
     setNewRec({ name: "", amount: "", day: "1", category: "Other" });
-    toast({ title: "Recurring expense added" });
+    toast({ title: t("settings.recurring_added") });
   };
 
   return (
@@ -54,55 +56,59 @@ export default function Settings() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Income & Budget</CardTitle>
-          <CardDescription>Set your monthly income to track your savings rate</CardDescription>
+          <CardTitle>{t("settings.income_title")}</CardTitle>
+          <CardDescription>{t("settings.income_desc")}</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="flex gap-4 items-end">
             <div className="space-y-2 flex-1">
-              <Label>Monthly Income (DZD)</Label>
-              <Input 
-                type="number" 
-                value={incomeVal} 
-                onChange={(e) => setIncomeVal(e.target.value)} 
+              <Label>{t("settings.income_label")}</Label>
+              <Input
+                data-testid="input-monthly-income"
+                type="number"
+                value={incomeVal}
+                onChange={(e) => setIncomeVal(e.target.value)}
               />
             </div>
-            <Button onClick={handleSaveIncome}>Save</Button>
+            <Button data-testid="button-save-income" onClick={handleSaveIncome}>
+              {t("settings.save")}
+            </Button>
           </div>
         </CardContent>
       </Card>
 
       <Card>
         <CardHeader>
-          <CardTitle>Preferences</CardTitle>
-          <CardDescription>Customize your experience</CardDescription>
+          <CardTitle>{t("settings.prefs_title")}</CardTitle>
+          <CardDescription>{t("settings.prefs_desc")}</CardDescription>
         </CardHeader>
         <CardContent className="space-y-6">
           <div className="flex items-center justify-between">
             <div className="space-y-0.5">
-              <Label>Language</Label>
-              <p className="text-sm text-muted-foreground">Select your preferred language</p>
+              <Label>{t("settings.language")}</Label>
+              <p className="text-sm text-muted-foreground">{t("settings.language_desc")}</p>
             </div>
             <Select value={language} onValueChange={(v: any) => setLanguage(v)}>
-              <SelectTrigger className="w-[180px]">
-                <SelectValue placeholder="Language" />
+              <SelectTrigger className="w-[180px]" data-testid="select-language">
+                <SelectValue />
               </SelectTrigger>
               <SelectContent>
+                <SelectItem value="ar">العربية</SelectItem>
                 <SelectItem value="en">English</SelectItem>
                 <SelectItem value="fr">Français</SelectItem>
-                <SelectItem value="ar">العربية (Arabic)</SelectItem>
               </SelectContent>
             </Select>
           </div>
 
           <div className="flex items-center justify-between">
             <div className="space-y-0.5">
-              <Label>Dark Mode</Label>
-              <p className="text-sm text-muted-foreground">Toggle dark theme</p>
+              <Label>{t("settings.dark_mode")}</Label>
+              <p className="text-sm text-muted-foreground">{t("settings.dark_mode_desc")}</p>
             </div>
-            <Switch 
-              checked={theme === "dark" || (theme === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches)} 
-              onCheckedChange={(c) => setTheme(c ? "dark" : "light")} 
+            <Switch
+              data-testid="switch-dark-mode"
+              checked={theme === "dark" || (theme === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches)}
+              onCheckedChange={(c) => setTheme(c ? "dark" : "light")}
             />
           </div>
         </CardContent>
@@ -110,55 +116,86 @@ export default function Settings() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Recurring Expenses</CardTitle>
-          <CardDescription>Manage subscriptions and monthly bills</CardDescription>
+          <CardTitle>{t("settings.recurring_title")}</CardTitle>
+          <CardDescription>{t("settings.recurring_desc")}</CardDescription>
         </CardHeader>
         <CardContent className="space-y-6">
           <div className="space-y-4">
             {recurring.map(r => (
-              <div key={r.id} className="flex items-center justify-between p-3 border rounded-lg">
+              <div key={r.id} className="flex items-center justify-between p-3 border rounded-lg" data-testid={`row-recurring-${r.id}`}>
                 <div>
                   <p className="font-medium">{r.name}</p>
-                  <p className="text-xs text-muted-foreground">Day {r.dayOfMonth} • {r.category}</p>
+                  <p className="text-xs text-muted-foreground">
+                    {t("settings.recurring_day")} {r.dayOfMonth} · {t(`category.${r.category}`)}
+                  </p>
                 </div>
                 <div className="flex items-center gap-4">
                   <span className="font-semibold">{formatCurrency(r.amount)}</span>
-                  <Button variant="ghost" size="icon" className="text-destructive hover:bg-destructive/10" onClick={() => deleteRecurring(r.id)}>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    data-testid={`button-delete-recurring-${r.id}`}
+                    className="text-destructive hover:bg-destructive/10"
+                    onClick={() => deleteRecurring(r.id)}
+                  >
                     <Trash2 className="w-4 h-4" />
                   </Button>
                 </div>
               </div>
             ))}
-            {recurring.length === 0 && <p className="text-sm text-muted-foreground py-4 text-center">No recurring expenses set.</p>}
+            {recurring.length === 0 && (
+              <p className="text-sm text-muted-foreground py-4 text-center">{t("settings.recurring_empty")}</p>
+            )}
           </div>
 
           <div className="pt-4 border-t space-y-4">
-            <h4 className="text-sm font-medium">Add New</h4>
+            <h4 className="text-sm font-medium">{t("settings.add_new")}</h4>
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
               <div className="space-y-2 col-span-2 md:col-span-1">
-                <Label>Name</Label>
-                <Input value={newRec.name} onChange={e => setNewRec({...newRec, name: e.target.value})} placeholder="Netflix" />
+                <Label>{t("settings.name")}</Label>
+                <Input
+                  data-testid="input-recurring-name"
+                  value={newRec.name}
+                  onChange={e => setNewRec({ ...newRec, name: e.target.value })}
+                  placeholder="Netflix"
+                />
               </div>
               <div className="space-y-2 col-span-2 md:col-span-1">
-                <Label>Amount</Label>
-                <Input type="number" value={newRec.amount} onChange={e => setNewRec({...newRec, amount: e.target.value})} placeholder="800" />
+                <Label>{t("settings.amount")}</Label>
+                <Input
+                  data-testid="input-recurring-amount"
+                  type="number"
+                  value={newRec.amount}
+                  onChange={e => setNewRec({ ...newRec, amount: e.target.value })}
+                  placeholder="800"
+                />
               </div>
               <div className="space-y-2">
-                <Label>Day</Label>
-                <Input type="number" min="1" max="31" value={newRec.day} onChange={e => setNewRec({...newRec, day: e.target.value})} />
+                <Label>{t("settings.day")}</Label>
+                <Input
+                  data-testid="input-recurring-day"
+                  type="number"
+                  min="1"
+                  max="31"
+                  value={newRec.day}
+                  onChange={e => setNewRec({ ...newRec, day: e.target.value })}
+                />
               </div>
               <div className="space-y-2">
-                <Label>Category</Label>
-                <Select value={newRec.category} onValueChange={(v: Category) => setNewRec({...newRec, category: v})}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
+                <Label>{t("settings.category")}</Label>
+                <Select value={newRec.category} onValueChange={(v: Category) => setNewRec({ ...newRec, category: v })}>
+                  <SelectTrigger data-testid="select-recurring-category"><SelectValue /></SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="Subscriptions">Subscriptions</SelectItem>
-                    <SelectItem value="Other">Other</SelectItem>
+                    {CATEGORIES.map(c => (
+                      <SelectItem key={c} value={c}>{t(`category.${c}`)}</SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
               </div>
             </div>
-            <Button onClick={handleAddRecurring} className="w-full">Add Recurring Expense</Button>
+            <Button data-testid="button-add-recurring" onClick={handleAddRecurring} className="w-full">
+              {t("settings.add_recurring")}
+            </Button>
           </div>
         </CardContent>
       </Card>
